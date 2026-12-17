@@ -1,0 +1,74 @@
+# Local infrastructure. `docker compose up -d` starts Postgres, Redis and an
+# S3-compatible object store (RustFS); the API and web app then run on the
+# host with `pnpm dev`. `docker compose --profile app up --build` runs the
+# whole stack in containers instead.
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: tessera
+      POSTGRES_PASSWORD: tessera
+      POSTGRES_DB: tessera
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tessera"]
+      interval: 2s
+      retries: 30
+
+  redis:
+    image: redis:8-alpine
+    ports: ["6379:6379"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 30
+
+  storage:
+    image: rustfs/rustfs:latest
+    environment:
+      RUSTFS_ACCESS_KEY: tessera
+      RUSTFS_SECRET_KEY: tessera-secret
+      RUSTFS_CONSOLE_ENABLE: "true"
+    ports: ["9000:9000", "9001:9001"]
+    volumes: [objects:/data]
+
+  api:
+    profiles: [app]
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    environment: &appenv
+      NODE_ENV: production
+      DATABASE_URL: postgres://tessera:tessera@postgres:5432/tessera
+      REDIS_URL: redis://redis:6379
+      S3_ENDPOINT: http://storage:9000
+      S3_PUBLIC_ENDPOINT: http://localhost:9000
+      S3_ACCESS_KEY: tessera
+      S3_SECRET_KEY: tessera-secret
+      S3_BUCKET: tessera
+      PUBLIC_MEDIA_URL: http://localhost:9000/tessera
+      COOKIE_SECURE: "false"
+      SESSION_SECRET: change-me-in-production-please-32b
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      storage: { condition: service_started }
+
+  worker:
+    profiles: [app]
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    command: ["node", "dist/worker.js"]
+    environment: *appenv
+    depends_on: [api]
+
+  web:
+    profiles: [app]
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    ports: ["8080:80"]
+    depends_on: [api]
+
+volumes:
+  pgdata: {}
+  redisdata: {}
+  objects: {}
