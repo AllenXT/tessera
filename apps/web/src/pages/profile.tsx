@@ -127,10 +127,10 @@ export function ProfilePage() {
   const stats = (
     <>
       <span>
-        <b>{compact(p.postCount)}</b> posts
+        <b>{compact(p.postCount)}</b> {p.postCount === 1 ? "post" : "posts"}
       </span>
       <button onClick={() => setList("followers")}>
-        <b>{compact(p.followerCount)}</b> followers
+        <b>{compact(p.followerCount)}</b> {p.followerCount === 1 ? "follower" : "followers"}
       </button>
       <button onClick={() => setList("following")}>
         <b>{compact(p.followingCount)}</b> following
