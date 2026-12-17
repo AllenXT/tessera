@@ -79,7 +79,7 @@ export const postRoutes =
             postId,
           });
         });
-        await publish(mentioned, "mention");
+        await publish(mentioned, "mention", postId);
         return reply.code(201).send(await loadPost(postId, me.id));
       },
     );
@@ -151,7 +151,7 @@ export const postRoutes =
             : [];
           return { count: p!.likeCount, notified };
         });
-        await publish(notified, "like");
+        await publish(notified, "like", req.params.id);
         return { likeCount: count, likedByMe: true };
       },
     );

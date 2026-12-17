@@ -35,10 +35,10 @@ export async function recordNotifications(tx: Tx | Db, n: NotifyInput): Promise<
 
 /** Real-time fan-out after commit; failures only cost the live update. */
 export function makePublisher(bus: Bus, log: { warn: (o: object, m: string) => void }) {
-  return async (recipientIds: string[], type: NotificationType) => {
+  return async (recipientIds: string[], type: NotificationType, postId?: string) => {
     await Promise.all(
       recipientIds.map((id) =>
-        bus.publish(id, { kind: "notification", type }).catch((err: unknown) => {
+        bus.publish(id, { kind: "notification", type, postId }).catch((err: unknown) => {
           log.warn({ err }, "failed to publish notification");
         }),
       ),

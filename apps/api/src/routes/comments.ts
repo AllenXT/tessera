@@ -110,8 +110,8 @@ export const commentRoutes =
             events: { commented, mentioned },
           };
         });
-        await publish(events.commented, "comment");
-        await publish(events.mentioned, "mention");
+        await publish(events.commented, "comment", req.params.id);
+        await publish(events.mentioned, "mention", req.params.id);
         const author = (await loadUserSummaries(ctx.db, ctx.storage, [me.id])).get(me.id)!;
         return reply.code(201).send({
           id: row.id,

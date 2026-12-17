@@ -46,14 +46,12 @@ export const uploadRoutes =
           originalKey: key,
         });
         const uploadUrl = await ctx.storage.presignPut(key, contentType, size);
-        return reply
-          .code(201)
-          .send({
-            mediaId: id,
-            uploadUrl,
-            method: "PUT",
-            headers: { "Content-Type": contentType },
-          });
+        return reply.code(201).send({
+          mediaId: id,
+          uploadUrl,
+          method: "PUT",
+          headers: { "Content-Type": contentType },
+        });
       },
     );
 
