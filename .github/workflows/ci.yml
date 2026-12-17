@@ -1,0 +1,101 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+
+jobs:
+  check:
+    name: lint + typecheck + unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm --filter @tessera/shared --filter @tessera/web test
+
+  api:
+    name: API integration tests (Postgres, Redis, S3)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_USER: tessera, POSTGRES_PASSWORD: tessera, POSTGRES_DB: tessera }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U tessera" --health-interval 2s --health-retries 30
+      redis:
+        image: redis:8-alpine
+        ports: ["6379:6379"]
+      storage:
+        image: rustfs/rustfs:latest
+        env: { RUSTFS_ACCESS_KEY: tessera, RUSTFS_SECRET_KEY: tessera-secret }
+        ports: ["9000:9000"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @tessera/api test
+
+  e2e:
+    name: end-to-end (Playwright)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_USER: tessera, POSTGRES_PASSWORD: tessera, POSTGRES_DB: tessera }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U tessera" --health-interval 2s --health-retries 30
+      redis:
+        image: redis:8-alpine
+        ports: ["6379:6379"]
+      storage:
+        image: rustfs/rustfs:latest
+        env: { RUSTFS_ACCESS_KEY: tessera, RUSTFS_SECRET_KEY: tessera-secret }
+        ports: ["9000:9000"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: cp apps/api/.env.example apps/api/.env
+      - run: pnpm --filter @tessera/web exec playwright install --with-deps chromium
+      - run: pnpm e2e
+        env: { CI: "true" }
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report
+          retention-days: 7
+
+  docker:
+    name: containers (build + smoke test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile --filter @tessera/api...
+      - run: docker compose --profile app up --build -d --wait --wait-timeout 180
+      # Drives the containerized stack through nginx: register, presigned
+      # upload, worker processing, posts, follows, likes and comments.
+      - run: pnpm --filter @tessera/api seed http://localhost:8080
+      - if: failure()
+        run: docker compose --profile app logs --tail 200

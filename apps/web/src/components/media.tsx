@@ -107,7 +107,8 @@ export function MediaView({
       src={media.url}
       blurhash={media.blurhash}
       alt={alt}
-      className="h-full w-full"
+      // Letterbox bars around contained media are black, like a photo viewer.
+      className={cn("h-full w-full", fit === "contain" && "bg-black dark:bg-black")}
       imgClassName={fit === "cover" ? "object-cover" : "object-contain"}
     />
   );

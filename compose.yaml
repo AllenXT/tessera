@@ -60,6 +60,8 @@ services:
     build: { context: ., dockerfile: apps/api/Dockerfile }
     command: ["node", "dist/worker.js"]
     environment: *appenv
+    healthcheck:
+      disable: true # no HTTP port; the image's check is for the API
     depends_on: [api]
 
   web:
