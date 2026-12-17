@@ -6,6 +6,7 @@ import globals from "globals";
 export default tseslint.config(
   {
     ignores: [
+      ".github/**",
       "**/dist/**",
       "**/node_modules/**",
       "**/.turbo/**",

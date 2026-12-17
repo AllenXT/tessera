@@ -5,3 +5,6 @@ coverage
 apps/api/drizzle/meta
 playwright-report
 test-results
+# Only our own CI config under .github is formatted.
+.github/*
+!.github/workflows
