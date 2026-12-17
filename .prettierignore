@@ -1,0 +1,7 @@
+pnpm-lock.yaml
+dist
+coverage
+.turbo
+apps/api/drizzle/meta
+playwright-report
+test-results
