@@ -6,10 +6,7 @@ notifications. A React web app and a Fastify API share one set of zod schemas,
 so the contract between them is checked at compile time.
 
 ![Home feed](docs/screenshots/feed-light.webp)
-
-| Post                                            | Profile                                   | Mobile                                  | Dark mode                                |
-| ----------------------------------------------- | ----------------------------------------- | --------------------------------------- | ---------------------------------------- |
-| ![Post modal](docs/screenshots/post-modal.webp) | ![Profile](docs/screenshots/profile.webp) | ![Mobile](docs/screenshots/mobile.webp) | ![Dark](docs/screenshots/feed-dark.webp) |
+![Profile](docs/screenshots/profile.webp)
 
 ## Highlights
 
