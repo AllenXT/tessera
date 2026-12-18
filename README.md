@@ -6,7 +6,6 @@ notifications. A React web app and a Fastify API share one set of zod schemas,
 so the contract between them is checked at compile time.
 
 ![Home feed](docs/screenshots/feed-light.webp)
-![Profile](docs/screenshots/profile.webp)
 
 ## Highlights
 
