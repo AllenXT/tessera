@@ -130,14 +130,28 @@ export const notificationRoutes =
         });
         res.write("retry: 5000\n\n");
 
+        // Listen for the disconnect before awaiting anything: an event emitted
+        // while we wait for Redis would otherwise be missed, leaking the
+        // subscription and the heartbeat timer.
+        let closed = false;
+        let cleanup = () => {};
+        res.once("close", () => {
+          closed = true;
+          cleanup();
+        });
+
         const unsubscribe = await ctx.bus.subscribe(me.id, (payload) => {
           res.write(`event: notification\ndata: ${payload}\n\n`);
         });
+        if (closed) {
+          await unsubscribe();
+          return;
+        }
         const heartbeat = setInterval(() => res.write(": ping\n\n"), HEARTBEAT_MS);
-        req.raw.on("close", () => {
+        cleanup = () => {
           clearInterval(heartbeat);
           void unsubscribe();
-        });
+        };
       },
     );
   };
